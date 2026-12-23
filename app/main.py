@@ -1,0 +1,58 @@
+from contextlib import asynccontextmanager
+from hashlib import sha256
+from fastapi import FastAPI
+from app.schemas import TelemetryEvent, IngestResponse
+from app.db import init_db, record_telemetry_if_new
+from fastapi import Query
+from app import db
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+app= FastAPI(
+    title="Watertron Telemetry API",
+    version = "0.1.0",
+    lifespan = lifespan,
+)
+
+
+def _build_idempotency_key(event:TelemetryEvent)-> str:
+    basis = event.event_id or f"{event.recorded_at.isoformat()} | {event.liters_delta}"
+    raw = f"{event.profile}:{event.device_id}:{basis}"
+    return sha256(raw.encode("utf-8")).hexdigest()
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+@app.post("/v1/telemetry", response_model=IngestResponse)
+def ingest_telemetry(event:TelemetryEvent) -> IngestResponse:
+    key = _build_idempotency_key(event)
+    status = record_telemetry_if_new(
+        event_key = key,
+        device_id = event.device_id,
+        profile = event.profile,
+        source_type = event.source_type,
+        recorded_at_iso = event.recorded_at.isoformat(),
+        liters_delta = event.liters_delta,
+        flow_lpm = event.flow_lpm,
+        event_id = event.event_id
+    )
+
+    return IngestResponse(
+        status = status,
+        device_id = event.device_id,
+        profile = event.profile,
+        recorded_at = event.recorded_at,
+        liters_delta = event.liters_delta
+        )
+
+@app.get("/v1/telemetry")
+def get_telemetry(
+    limit: int = Query(default=50, ge=1, le=500),
+    device_id: str |None = None,
+):
+    events = db.list_telemetry_events(limit=limit, device_id = device_id)
+    return {"count": len(events), "events": events}

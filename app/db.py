@@ -1,0 +1,84 @@
+import sqlite3
+from pathlib import Path
+
+DB_PATH = Path("watertron.db")
+
+
+def get_connection(db_path: Path | str | None = None) -> sqlite3.Connection:
+    target = Path(DB_PATH if db_path is None else db_path)
+    if target.parent != Path("."):
+        target.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(target)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db(db_path: Path | str | None = None) -> None:
+    with get_connection(db_path) as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS telemetry_events (
+                event_key TEXT PRIMARY KEY,
+                device_id TEXT NOT NULL,
+                profile TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                recorded_at TEXT NOT NULL,
+                liters_delta REAL NOT NULL,
+                flow_lpm REAL,
+                event_id TEXT
+            )
+            """
+        )
+        conn.commit()
+
+
+def record_telemetry_if_new(
+    *,
+    event_key: str,
+    device_id: str,
+    profile: str,
+    source_type: str,
+    recorded_at_iso: str,
+    liters_delta: float,
+    flow_lpm: float | None,
+    event_id: str | None,
+    db_path: Path | str | None = None,
+) -> str:
+    with get_connection(db_path) as conn:
+        cursor = conn.execute(
+            """
+            INSERT OR IGNORE INTO telemetry_events (
+                event_key, device_id, profile, source_type,
+                recorded_at, liters_delta, flow_lpm, event_id
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                event_key,
+                device_id,
+                profile,
+                source_type,
+                recorded_at_iso,
+                liters_delta,
+                flow_lpm,
+                event_id,
+            ),
+        )
+        conn.commit()
+        return "accepted" if cursor.rowcount == 1 else "duplicate"
+
+
+def list_telemetry_events(limit: int = 50, device_id: str | None = None) -> list[dict]:
+    query = "SELECT * FROM telemetry_events"
+    params: list[object] = []
+
+    if device_id is not None:
+        query += " WHERE device_id = ?"
+        params.append(device_id)
+
+    query += " ORDER BY rowid DESC LIMIT ?"
+    params.append(limit)
+
+    with get_connection() as conn:
+        rows = conn.execute(query, params).fetchall()
+        return [dict(row) for row in rows]
