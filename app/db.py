@@ -69,16 +69,28 @@ def record_telemetry_if_new(
 
 
 def list_telemetry_events(limit: int = 50, device_id: str | None = None) -> list[dict]:
-    query = "SELECT * FROM telemetry_events"
-    params: list[object] = []
-
-    if device_id is not None:
-        query += " WHERE device_id = ?"
-        params.append(device_id)
-
-    query += " ORDER BY rowid DESC LIMIT ?"
-    params.append(limit)
-
     with get_connection() as conn:
-        rows = conn.execute(query, params).fetchall()
-        return [dict(row) for row in rows]
+        if device_id:
+            rows = conn.execute(
+                """
+                SELECT event_key, device_id, profile, source_type, recorded_at,
+                       liters_delta, flow_lpm, event_id
+                FROM telemetry_events
+                WHERE device_id = ?
+                ORDER BY device_id, event_key DESC
+                LIMIT ?
+                """,
+                (device_id, limit),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT event_key, device_id, profile, source_type, recorded_at,
+                       liters_delta, flow_lpm, event_id
+                FROM telemetry_events
+                ORDER BY device_id DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+    return [dict(row) for row in rows]

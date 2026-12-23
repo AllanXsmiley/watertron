@@ -52,6 +52,6 @@ def ingest_telemetry(event:TelemetryEvent) -> IngestResponse:
 @app.get("/v1/telemetry", response_model = list[TelemetryEventOut])
 def get_telemetry(
     limit: int = Query(default=50, ge=1, le=500),
-    device_id: str |None = None
+    device_id: str |None = None,
 ):
     return list_telemetry_events(limit=limit, device_id=device_id)

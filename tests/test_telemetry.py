@@ -59,13 +59,33 @@ def test_ingest_rejects_missing_liters_delta(client):
 
     assert resp.status_code == 422
 
+
 def test_get_telemetry_returns_stored_events_without_duplicating(client):
-    payload = sample_payload(event_id = "evt-300", liters_delta = 9.5)
-    client.post("/v1/telemetry", json = payload)
-    client.post("/v1/telemetry", json = payload) #this dupli should not be added
+    payload = sample_payload(event_id="evt-300", liters_delta=9.5)
+    client.post("/v1/telemetry", json=payload)
+    client.post("/v1/telemetry", json=payload)
+
+    resp = client.get("/v1/telemetry", params={"device_id": "tank-01"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert isinstance(body, list)
+    assert len(body) == 1
+    assert body[0]["event_id"] == "evt-300"
+    assert body[0]["liters_delta"] == 9.5
+
+def test_get_telemetry_filters_by_device_id(client):
+    tank_01 = sample_payload(event_id="evt-401", liters_delta=5.0)
+    tank_01["device_id"] = "tank-01"
+
+    tank_02 = sample_payload(event_id="evt-402", liters_delta=12.0)
+    tank_02["device_id"] = "tank-02"
+
+    client.post("/v1/telemetry", json=tank_01)
+    client.post("/v1/telemetry", json=tank_02)
 
     resp = client.get("/v1/telemetry", params={"device_id": "tank-01"})
     assert resp.status_code == 200
     body = resp.json()
     assert len(body) == 1
-    assert body[0]["event_id"] == "evt-300"
+    assert body[0]["device_id"] == "tank-01"
+    assert body[0]["event_id"] == "evt-401"

@@ -36,6 +36,8 @@ class IngestResponse(BaseModel):
     liters_delta: float
 
 class TelemetryEventOut(BaseModel):
+    model_config = ConfigDict(from_attributes = True)
+    
     event_key: str
     device_id: str
     profile: str
