@@ -67,5 +67,5 @@ def test_get_telemetry_returns_stored_events_without_duplicating(client):
     resp = client.get("/v1/telemetry", params={"device_id": "tank-01"})
     assert resp.status_code == 200
     body = resp.json()
-    assert body["count"] == 1
-    assert body["events"][0]["liters_delta"] == 9.5
+    assert len(body) == 1
+    assert body[0]["event_id"] == "evt-300"
