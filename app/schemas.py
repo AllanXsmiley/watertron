@@ -34,3 +34,13 @@ class IngestResponse(BaseModel):
     profile: ProfileType
     recorded_at: datetime
     liters_delta: float
+
+class TelemetryEventOut(BaseModel):
+    event_key: str
+    device_id: str
+    profile: str
+    source_type: str
+    recorded_at: str
+    liters_delta: float
+    flow_lpm: float | None = None
+    event_id: str | None = None

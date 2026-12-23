@@ -1,8 +1,8 @@
 from contextlib import asynccontextmanager
 from hashlib import sha256
 from fastapi import FastAPI
-from app.schemas import TelemetryEvent, IngestResponse
-from app.db import init_db, record_telemetry_if_new
+from app.schemas import TelemetryEvent, IngestResponse, TelemetryEventOut
+from app.db import init_db, list_telemetry_events, record_telemetry_if_new
 from fastapi import Query
 from app import db
 
@@ -49,10 +49,9 @@ def ingest_telemetry(event:TelemetryEvent) -> IngestResponse:
         liters_delta = event.liters_delta
         )
 
-@app.get("/v1/telemetry")
+@app.get("/v1/telemetry", response_model = list[TelemetryEventOut])
 def get_telemetry(
     limit: int = Query(default=50, ge=1, le=500),
-    device_id: str |None = None,
+    device_id: str |None = None
 ):
-    events = db.list_telemetry_events(limit=limit, device_id = device_id)
-    return {"count": len(events), "events": events}
+    return list_telemetry_events(limit=limit, device_id=device_id)
