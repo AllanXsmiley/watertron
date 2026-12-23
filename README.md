@@ -1,5 +1,7 @@
 # Watertron v0.1
 
+[![Run Tests](https://github.com/AllanXsmiley/watertron/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AllanXsmiley/watertron/actions/workflows/tests.yml)
+
 A small FastAPI + SQLite service for ingesting water telemetry without duplicates and reading stored events back.
 
 ## Endpoints
