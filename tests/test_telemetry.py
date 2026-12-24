@@ -89,3 +89,16 @@ def test_get_telemetry_filters_by_device_id(client):
     assert len(body) == 1
     assert body[0]["device_id"] == "tank-01"
     assert body[0]["event_id"] == "evt-401"
+
+def test_get_telemetry_unknown_device_id_returns_empty_list(client):
+    payload = sample_payload(event_id="evt-501", liters_delta=3.0)
+    client.post("/v1/telemetry", json=payload)
+
+    resp = client.get("/v1/telemetry", params={"device_id": "does-not-exist"})
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+@pytest.mark.parametrize("bad_limit", [0, -1, 501, 9999])
+def test_get_telemetry_rejects_invalid_limit(client, bad_limit):
+    resp = client.get("/v1/telemetry", params={"limit": bad_limit})
+    assert resp.status_code == 422
