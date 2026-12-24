@@ -102,3 +102,8 @@ def test_get_telemetry_unknown_device_id_returns_empty_list(client):
 def test_get_telemetry_rejects_invalid_limit(client, bad_limit):
     resp = client.get("/v1/telemetry", params={"limit": bad_limit})
     assert resp.status_code == 422
+
+def test_health_endpoint_returns_ok(client):
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    assert resp.json() == {"status": "ok"}

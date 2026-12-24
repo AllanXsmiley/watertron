@@ -94,3 +94,8 @@ def list_telemetry_events(limit: int = 50, device_id: str | None = None) -> list
                 (limit,),
             ).fetchall()
     return [dict(row) for row in rows]
+
+def check_db_health() -> bool:
+    with get_connection() as conn:
+        row = conn.execute("SELECT 1").fetchone()
+    return row is not None

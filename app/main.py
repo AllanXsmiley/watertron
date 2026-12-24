@@ -1,11 +1,12 @@
 from contextlib import asynccontextmanager
 from hashlib import sha256
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from app.schemas import TelemetryEvent, IngestResponse, TelemetryEventOut
 from app.db import init_db, list_telemetry_events, record_telemetry_if_new
 from fastapi import Query
 from app import db
-
+from app.db import check_db_health
+import sqlite3
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
@@ -24,7 +25,12 @@ def _build_idempotency_key(event:TelemetryEvent)-> str:
     return sha256(raw.encode("utf-8")).hexdigest()
 
 @app.get("/health")
-def health() -> dict[str, str]:
+def health_check():
+    try:
+        if not check_db_health():
+            raise HTTPException(status_code=503, detail="database unavailable")
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=503, detail="database unavailable") from exc
     return {"status": "ok"}
 
 @app.post("/v1/telemetry", response_model=IngestResponse)
@@ -55,3 +61,4 @@ def get_telemetry(
     device_id: str |None = None,
 ):
     return list_telemetry_events(limit=limit, device_id=device_id)
+
