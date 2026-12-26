@@ -130,3 +130,12 @@ def test_telemetry_summary_excludes_duplicates_and_filters_device(client):
         "event_count": 2,
         "total_liters": 12.5
     }
+
+def test_get_summary_empty_database(client):
+    resp = client.get("/v1/telemetry/summary")
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "device_id": None,
+        "event_count": 0,
+        "total_liters": 0.0,
+    }
