@@ -1,8 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
-
+import app.main as main_module
 import app.db as db
 from app.main import app
+import sqlite3
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
@@ -139,3 +140,13 @@ def test_get_summary_empty_database(client):
         "event_count": 0,
         "total_liters": 0.0,
     }
+
+def test_health_returns_503_when_sqlite_fails(client, monkeypatch):
+    def broken_db_health():
+        raise sqlite3.Error("database is locked")
+
+        monkeypatch.setattr(main_module, "check_db_health", broken_db_health)
+
+        resp = client.get("/health")
+        assert resp.status_code == 503
+        assert resp.json() == {"detail": "database unavailable"}
