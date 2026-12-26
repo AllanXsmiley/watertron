@@ -1,8 +1,8 @@
 from contextlib import asynccontextmanager
 from hashlib import sha256
 from fastapi import FastAPI, HTTPException
-from app.schemas import TelemetryEvent, IngestResponse, TelemetryEventOut
-from app.db import init_db, list_telemetry_events, record_telemetry_if_new
+from app.schemas import TelemetryEvent, IngestResponse, TelemetryEventOut, TelemetrySummaryOut
+from app.db import init_db, list_telemetry_events, record_telemetry_if_new, get_telemetry_summary
 from fastapi import Query
 from app import db
 from app.db import check_db_health
@@ -62,3 +62,6 @@ def get_telemetry(
 ):
     return list_telemetry_events(limit=limit, device_id=device_id)
 
+@app.get("/v1/telemetry/summary", response_model = TelemetrySummaryOut)
+def telemetry_summary(device_id:str | None =None):
+    return get_telemetry_summary(device_id=device_id)

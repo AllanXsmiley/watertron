@@ -99,3 +99,33 @@ def check_db_health() -> bool:
     with get_connection() as conn:
         row = conn.execute("SELECT 1").fetchone()
     return row is not None
+
+def get_telemetry_summary(device_id :str | None = None) -> dict:
+    with get_connection() as conn:
+        if device_id:
+            row = conn.execute(
+                """
+                SELECT
+                    COUNT(*) AS event_count,
+                    COALESCE(SUM(liters_delta), 0.0) AS total_liters
+                FROM telemetry_events
+                WHERE device_id = ?
+                """,
+                (device_id,),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                """
+                SELECT
+                COUNT(*) AS event_count,
+                COALESCE(SUM(liters_delta), 0.0) AS total_liters
+                FROM telemetry_events
+                """,
+                ).fetchone()
+
+        return {
+            "device_id": device_id,
+            "event_count": row["event_count"],
+            "total_liters": row["total_liters"],
+        }
+        

@@ -107,3 +107,26 @@ def test_health_endpoint_returns_ok(client):
     resp = client.get("/health")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok"}
+
+def test_telemetry_summary_excludes_duplicates_and_filters_device(client):
+    tank_01_a = sample_payload(event_id="evt-601", liters_delta=5.0)
+    tank_01_a["device_id"] = "tank-01"
+
+    tank_01_b = sample_payload(event_id="evt-602", liters_delta=7.5)
+    tank_01_b["device_id"] = "tank-01"
+
+    tank_02 = sample_payload(event_id="603", liters_delta=100.0)
+    tank_02["device_id"] = "tank-02"
+
+    client.post("/v1/telemetry", json=tank_01_a)
+    client.post("/v1/telemetry", json=tank_01_a)
+    client.post("/v1/telemetry", json=tank_01_b)
+    client.post("/v1/telemetry", json=tank_02)
+
+    resp = client.get("/v1/telemetry/summary", params={"device_id": "tank-01"})
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "device_id": "tank-01",
+        "event_count": 2,
+        "total_liters": 12.5
+    }

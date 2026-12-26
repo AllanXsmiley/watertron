@@ -46,3 +46,8 @@ class TelemetryEventOut(BaseModel):
     liters_delta: float
     flow_lpm: float | None = None
     event_id: str | None = None
+
+class TelemetrySummaryOut(BaseModel):
+    device_id : str | None = None
+    event_count: int
+    total_liters: float
