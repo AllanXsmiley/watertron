@@ -7,6 +7,7 @@ from fastapi import Query
 from app import db
 from app.db import check_db_health
 import sqlite3
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
